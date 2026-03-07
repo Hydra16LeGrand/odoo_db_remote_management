@@ -1,0 +1,20 @@
+{
+    "name": "Gestion Odoo sh",
+    "version": "18.0.1.0.0",
+    "category": "Tools",
+    "company": "Amara Baradji",
+    "author": "Amara Baradji",
+    "website": "https://amara-baradji.vercel.app/",
+    "summary": "Hub des instances avec accès et journalisation",
+    "depends": ["base", "auth_oauth"],
+    "data": [
+        "security/groups.xml",
+        "security/ir.model.access.csv",
+        "security/ir_rule.xml",
+        "views/instance_hub_views.xml",
+        "data/ir_cron.xml",
+    ],
+    "application": True,
+    "installable": True,
+    "license": "LGPL-3",
+}
