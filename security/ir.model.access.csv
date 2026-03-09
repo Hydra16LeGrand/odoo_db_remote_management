@@ -1,0 +1,11 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_instance_hub_user,instance.hub user,model_instance_hub,group_instance_hub_user,1,0,0,0
+access_instance_hub_manager,instance.hub manager,model_instance_hub,group_instance_hub_manager,1,1,1,1
+access_instance_hub_branch_user,instance.hub.branch user,model_instance_hub_branch,group_instance_hub_user,1,0,0,0
+access_instance_hub_branch_manager,instance.hub.branch manager,model_instance_hub_branch,group_instance_hub_manager,1,1,1,1
+access_instance_hub_access_log_user,instance.hub.access.log user,model_instance_hub_access_log,group_instance_hub_user,1,0,1,0
+access_instance_hub_access_log_manager,instance.hub.access.log manager,model_instance_hub_access_log,group_instance_hub_manager,1,1,1,1
+access_oauth_access_token_user,access_oauth_access_token_user,model_oauth_access_token,group_instance_hub_user,1,0,1,0
+access_oauth_access_token_manager,access_oauth_access_token_manager,model_oauth_access_token,group_instance_hub_manager,1,1,1,1
+access_instance_hub_remote_user_user,instance.hub.remote.user user,model_instance_hub_remote_user,group_instance_hub_user,1,0,0,0
+access_instance_hub_remote_user_manager,instance.hub.remote.user manager,model_instance_hub_remote_user,group_instance_hub_manager,1,1,1,1
