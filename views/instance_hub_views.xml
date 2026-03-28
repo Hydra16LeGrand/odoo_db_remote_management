@@ -1,0 +1,347 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_instance_hub_tree" model="ir.ui.view">
+        <field name="name">instance.hub.tree</field>
+        <field name="model">instance.hub</field>
+        <field name="arch" type="xml">
+            <list string="Instances">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_access_logs" model="ir.actions.act_window">
+        <field name="name">Journaux</field>
+        <field name="res_model">instance.hub.access.log</field>
+        <field name="view_mode">list</field>
+        <field name="domain">[("instance_id", "=", active_id)]</field>
+    </record>
+
+    <!-- Search view defined before actions that use it -->
+    <record id="view_instance_hub_access_log_search" model="ir.ui.view">
+         <field name="name">instance.hub.access.log.search</field>
+         <field name="model">instance.hub.access.log</field>
+         <field name="arch" type="xml">
+             <search>
+                 <field name="user_id"/>
+                 <field name="instance_id"/>
+                 <field name="branch_name"/>
+                 <field name="remote_user_login"/>
+                 <filter string="Mes Connexions" name="my_logs" domain="[('user_id', '=', uid)]"/>
+                 <filter string="Usurpations" name="impersonations" domain="[('connection_method', '=', 'impersonation')]"/>
+                 <group expand="0" string="Group By">
+                     <filter string="Utilisateur Local" name="group_user" context="{'group_by': 'user_id'}"/>
+                     <filter string="Instance" name="group_instance" context="{'group_by': 'instance_id'}"/>
+                     <filter string="Branche" name="group_branch" context="{'group_by': 'branch_name'}"/>
+                     <filter string="Méthode" name="group_method" context="{'group_by': 'connection_method'}"/>
+                 </group>
+             </search>
+         </field>
+     </record>
+
+    <!-- Action définition moved here before use in view_instance_hub_form -->
+    <record id="action_access_logs_all" model="ir.actions.act_window">
+        <field name="name">Journaux</field>
+        <field name="res_model">instance.hub.access.log</field>
+        <field name="view_mode">list</field>
+        <field name="search_view_id" ref="view_instance_hub_access_log_search"/>
+        <field name="context">{'search_default_my_logs': 1}</field>
+    </record>
+
+    <!-- Branch Standalone Form View (Extracted & Cleaned) -->
+    <record id="view_instance_hub_branch_form" model="ir.ui.view">
+        <field name="name">instance.hub.branch.form</field>
+        <field name="model">instance.hub.branch</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="synchronyse_remote_users" string="Synchroniser Utilisateurs" type="object" class="btn-primary"/>
+                    <button name="test_connection" string="Tester Connexion" type="object" class="btn-secondary" icon="fa-wifi"/>
+                    <button name="action_connect" string="Se connecter à l'instance" type="object" class="btn-secondary"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name" placeholder="Nom de la branche (ex: Prod)"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="database_name"/>
+                            <field name="url" widget="url"/>
+                            <field name="oauth_provider_id"/>
+                            <field name="session_max_duration"/>
+                            <field name="session_warn_before"/>
+                            <field name="session_disconnect_enabled"/>
+                            <field name="session_disconnect_time" widget="float_time"
+                                   invisible="not session_disconnect_enabled"/>
+                        </group>
+                        <group string="Accès Admin (XML-RPC)">
+                            <field name="admin_login"/>
+                            <field name="admin_password" password="True"/>
+                        </group>
+                    </group>
+                    <group>
+                        <!-- Local Users Authorized -->
+                        <field name="user_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                    </group>
+                    <notebook>
+                        <page string="Utilisateurs Distants (Sync)">
+                            <!-- create="0" to prevent creation from here as requested -->
+                            <field name="remote_user_ids" readonly="1">
+                                <list decoration-muted="not oauth_provider_id">
+                                    <field name="name"/>
+                                    <field name="login"/>
+                                    <field name="oauth_provider_id" optional="hide"/>
+                                    <button name="action_connect_as" string="Se connecter en tant que..." type="object" class="btn-primary btn-sm" icon="fa-user-secret"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_instance_hub_kanban" model="ir.ui.view">
+        <field name="name">instance.hub.kanban</field>
+        <field name="model">instance.hub</field>
+        <field name="arch" type="xml">
+            <kanban>
+                <field name="id"/>
+                <field name="name"/>
+                <field name="image_128"/>
+                <templates>
+                    <t t-name="kanban-box">
+                        <div class="oe_kanban_global_click o_kanban_record_has_image_fill">
+                            <div class="o_kanban_image_fill_left d-none d-md-block" t-attf-style="background-image:url('#{kanban_image('instance.hub', 'image_128', record.id.raw_value)}')"/>
+                            <div class="o_kanban_image d-md-none" t-attf-style="background-image:url('#{kanban_image('instance.hub', 'image_128', record.id.raw_value)}')"/>
+                            <div class="oe_kanban_details">
+                                <strong class="o_kanban_record_title"><field name="name"/></strong>
+                                <ul>
+                                    <li><field name="branch_ids"/></li>
+                                </ul>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="view_instance_hub_form" model="ir.ui.view">
+        <field name="name">instance.hub.form</field>
+        <field name="model">instance.hub</field>
+        <field name="arch" type="xml">
+            <form string="Instance Hub">
+                <header>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="%(action_access_logs_all)d" type="action" 
+                                class="oe_stat_button" icon="fa-list-alt" 
+                                context="{'search_default_instance_id': id}">
+                            <div class="o_field_widget o_stat_info">
+                                <span class="o_stat_value">
+                                    <field name="access_log_count"/>
+                                </span>
+                                <span class="o_stat_text">Connexions</span>
+                            </div>
+                        </button>
+                    </div>
+                    
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name" placeholder="Nom de l'instance"/>
+                        </h1>
+                    </div>
+                    
+                    <group>
+                        <group>
+                            <field name="oauth_provider_id"/>
+                            <field name="user_ids" widget="many2many_tags" 
+                                options="{'no_create': True}"/>
+                            <field name="active"/>
+                        </group>
+                        <group>
+                            <field name="image_128" widget="image" 
+                                class="oe_avatar" nolabel="1"/>
+                        </group>
+                    </group>
+                    
+                    <notebook>
+                        <page string="Branches">
+                            <field name="branch_ids" 
+                                context="{'default_oauth_provider_id': oauth_provider_id, 
+                                            'default_instance_id': id}">
+                                <list>
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="name"/>
+                                    <field name="database_name"/>
+                                    <field name="url" widget="url"/>
+                                    <field name="user_ids" widget="many2many_tags" 
+                                        optional="show"/>
+                                    <button name="synchronyse_remote_users" 
+                                            string="Sync" type="object" 
+                                            icon="fa-refresh"/>
+                                    <button name="action_connect" 
+                                            string="Se connecter" type="object" 
+                                            icon="fa-external-link"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Journal d'accès">
+                            <field name="access_log_ids" readonly="1">
+                                <list>
+                                    <field name="opened_at"/>
+                                    <field name="user_id"/>
+                                    <field name="branch_name"/>
+                                    <field name="connection_method" widget="badge"/>
+                                    <field name="remote_user_login"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- ========================================== -->
+    <!-- UX Improvements: Shortcuts mainly          -->
+    <!-- ========================================== -->
+
+    <!-- Search Views (Updated for Grouping) -->
+    
+    <record id="view_instance_hub_branch_search" model="ir.ui.view">
+         <field name="name">instance.hub.branch.search</field>
+         <field name="model">instance.hub.branch</field>
+         <field name="arch" type="xml">
+             <search>
+                 <field name="name"/>
+                 <field name="instance_id"/>
+                 <field name="database_name"/>
+                 <group expand="0" string="Group By">
+                     <filter string="Instance" name="group_instance" context="{'group_by': 'instance_id'}"/>
+                 </group>
+             </search>
+         </field>
+     </record>
+
+    <record id="view_instance_hub_remote_user_search" model="ir.ui.view">
+        <field name="name">instance.hub.remote.user.search</field>
+        <field name="model">instance.hub.remote.user</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="login"/>
+                <field name="branch_id"/>
+                <field name="instance_id"/>
+                <group expand="0" string="Group By">
+                    <filter string="Instance" name="group_instance" context="{'group_by': 'instance_id'}"/>
+                    <filter string="Branche" name="group_branch" context="{'group_by': 'branch_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- 1. Instances Menu (Was Branches) -->
+    <record id="view_instance_hub_branch_tree_root" model="ir.ui.view">
+        <field name="name">instance.hub.branch.tree.root</field>
+        <field name="model">instance.hub.branch</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="instance_id"/>
+                <field name="database_name"/>
+                <field name="url" widget="url"/>
+                <button name="action_connect" string="Connexion (Défaut)" type="object" class="btn-secondary" icon="fa-external-link"/>
+                <button name="action_open_conf_popup" string="Config" type="object" class="btn-secondary" icon="fa-cog"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_branches_as_instances" model="ir.actions.act_window">
+        <field name="name">Instances</field>
+        <field name="res_model">instance.hub.branch</field>
+        <field name="view_mode">list,form</field>
+        <field name="view_id" ref="view_instance_hub_branch_tree_root"/>
+        <field name="search_view_id" ref="view_instance_hub_branch_search"/>
+        <field name="context">{'search_default_group_instance': 1}</field>
+    </record>
+
+    <!-- 2. Remote Users Menu -->
+    <record id="view_instance_hub_remote_user_tree" model="ir.ui.view">
+        <field name="name">instance.hub.remote.user.tree</field>
+        <field name="model">instance.hub.remote.user</field>
+        <field name="arch" type="xml">
+            <list decoration-muted="not oauth_provider_id" create="0">
+                <field name="name"/>
+                <field name="login"/>
+                <field name="instance_id" optional="hide"/>
+                <field name="branch_id"/>
+                <button name="action_connect_as" string="Se connecter" type="object" class="btn-primary" icon="fa-sign-in"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_remote_users" model="ir.actions.act_window">
+        <field name="name">Utilisateurs Distants</field>
+        <field name="res_model">instance.hub.remote.user</field>
+        <field name="view_mode">list,form</field>
+        <field name="view_id" ref="view_instance_hub_remote_user_tree"/>
+        <field name="search_view_id" ref="view_instance_hub_remote_user_search"/>
+        <field name="context">{'search_default_group_instance': 1, 'search_default_group_branch': 1}</field>
+    </record>
+
+    <!-- Menus Structure -->
+    
+    <!-- Root -->
+    <menuitem id="menu_instance_hub_root" name="Instances Hub" sequence="10" web_icon="odoo_db_remote_management,static/description/icon.png"/>
+
+    <!-- Main Menus -->
+    <menuitem id="menu_instance_hub_instances_list" name="Instances" parent="menu_instance_hub_root" action="action_branches_as_instances" sequence="10"/>
+    <menuitem id="menu_instance_hub_remote_users" name="Utilisateurs Distants" parent="menu_instance_hub_root" action="action_remote_users" sequence="15"/>
+
+    <!-- Configuration -->
+    <menuitem id="menu_instance_hub_config" name="Configuration" parent="menu_instance_hub_root" sequence="100" groups="group_instance_hub_manager"/>
+
+    <!-- Action for Instances Config (Restored) -->
+    <record id="action_instance_hub" model="ir.actions.act_window">
+        <field name="name">Instances</field>
+        <field name="res_model">instance.hub</field>
+        <field name="view_mode">kanban,list,form</field>
+    </record>
+
+    <!-- Journals (Logs) Views & Action (Restored) -->
+    
+    <record id="view_instance_hub_access_log_tree" model="ir.ui.view">
+        <field name="name">instance.hub.access.log.tree</field>
+        <field name="model">instance.hub.access.log</field>
+        <field name="arch" type="xml">
+            <list default_order="opened_at desc">
+                <field name="opened_at"/>
+                <field name="user_id"/>
+                <field name="instance_id"/>
+                <field name="branch_name"/>
+                <field name="connection_method" widget="badge" decoration-info="connection_method == 'impersonation'"/>
+                <field name="remote_user_login" optional="show"/>
+                <field name="remote_user_name" optional="hide"/>
+                <field name="session_status" widget="badge"
+                       decoration-success="session_status == 'active'"
+                       decoration-muted="session_status == 'disconnected'"
+                       optional="show"/>
+                <field name="disconnected_at" optional="show"/>
+                <field name="disconnect_reason" optional="show"/>
+                <field name="session_duration_minutes" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Configuration Sub-Menus -->
+    <menuitem id="menu_instance_hub_instances_config" name="Instances (Config)" parent="menu_instance_hub_config" action="action_instance_hub" sequence="10"/>
+    <menuitem id="menu_instance_hub_logs" name="Journaux" parent="menu_instance_hub_config" action="action_access_logs_all" sequence="20"/>
+
+</odoo>
